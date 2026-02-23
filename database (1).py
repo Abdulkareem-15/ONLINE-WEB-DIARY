@@ -1,17 +1,15 @@
 # database.py
 import mysql.connector
 from mysql.connector import Error
-from datetime import datetime
+
 
 class Database:
     def __init__(self):
         self.connection = None
         self.connect()
         # Only attempt to create tables if connection was established
-        try:
-            connected = self.connection and getattr(self.connection, 'is_connected', lambda: False)()
-        except Exception:
-            connected = False
+        connected = self.connection and getattr(
+            self.connection, 'is_connected', lambda: False)()
 
         if connected:
             self.create_tables()
@@ -52,7 +50,8 @@ class Database:
     def create_tables(self):
         """Create necessary tables if they don't exist"""
         # Guard: ensure we have a valid connection before proceeding
-        if not self.connection or not getattr(self.connection, 'is_connected', lambda: False)():
+        if not self.connection or not getattr(
+                self.connection, 'is_connected', lambda: False)():
             print("Cannot create tables: no database connection available.")
             return
 
@@ -100,7 +99,8 @@ class Database:
                 CREATE TABLE IF NOT EXISTS prescription_medicine (
                     prescription_id INT,
                     medicine_id INT,
-                    FOREIGN KEY (prescription_id) REFERENCES prescription(prescription_id),
+                    FOREIGN KEY (prescription_id) REFERENCES
+                        prescription(prescription_id),
                     FOREIGN KEY (medicine_id) REFERENCES medicine(medicine_id),
                     PRIMARY KEY (prescription_id, medicine_id)
                 )
@@ -145,10 +145,11 @@ class Database:
         except Error as e:
             print(f"Error creating tables: {e}")
     
-    def execute_query(self, query, params=None):
+    def execute_query(self, query, params=None, commit=True):
         """Execute a query and return cursor"""
         try:
-            if not self.connection or not getattr(self.connection, 'is_connected', lambda: False)():
+            if not self.connection or not getattr(
+                    self.connection, 'is_connected', lambda: False)():
                 print("Cannot execute query: no database connection.")
                 return None
 
@@ -157,7 +158,8 @@ class Database:
                 cursor.execute(query, params)
             else:
                 cursor.execute(query)
-            self.connection.commit()
+            if commit:
+                self.connection.commit()
             return cursor
         except Error as e:
             print(f"Error executing query: {e}")
@@ -165,7 +167,7 @@ class Database:
     
     def fetch_all(self, query, params=None):
         """Fetch all results from a query"""
-        cursor = self.execute_query(query, params)
+        cursor = self.execute_query(query, params, commit=False)
         if cursor:
             result = cursor.fetchall()
             cursor.close()
@@ -174,7 +176,7 @@ class Database:
     
     def fetch_one(self, query, params=None):
         """Fetch one result from a query"""
-        cursor = self.execute_query(query, params)
+        cursor = self.execute_query(query, params, commit=False)
         if cursor:
             result = cursor.fetchone()
             cursor.close()
